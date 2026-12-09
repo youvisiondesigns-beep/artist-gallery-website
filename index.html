@@ -671,6 +671,40 @@
       border-color: #223a5e;
     }
 
+    .print-options {
+      margin-top: 12px;
+    }
+
+    .print-options summary {
+      cursor: pointer;
+      color: #223a5e;
+      font-weight: 500;
+      padding: 8px 0;
+    }
+
+    .print-options p {
+      margin: 0 0 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #6b6a5c;
+    }
+
+    .print-options ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .print-options a {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px solid #dedbcf;
+      color: #223a5e;
+      font-size: 14px;
+    }
+
     /* COMMISSION */
     .commission {
       display: grid;
@@ -1226,6 +1260,39 @@
       `).join('');
     }
 
+    const canvasPrintOptions = [
+      [
+        "20 × 30",
+        300
+      ],
+      [
+        "30 × 40",
+        306
+      ],
+      [
+        "40 × 60",
+        470
+      ],
+      [
+        "50 × 70",
+        622
+      ],
+      [
+        "60 × 90",
+        870
+      ],
+      [
+        "80 × 120",
+        1384
+      ]
+    ];
+    const printPrice = new Intl.NumberFormat('en-IL', { maximumFractionDigits: 0 });
+
+    function printOrderLink(title, size, price) {
+      const message = `Hi Sarah, I'd like to order a stretched canvas print of "${title}" in ${size} cm (₪${printPrice.format(price)} plus shipping). Could you confirm the layout and quote shipping to my location?`;
+      return `https://wa.me/447888781532?text=${encodeURIComponent(message)}`;
+    }
+
     // Render all paintings
     function renderPaintings() {
       const grid = document.getElementById('paintings-grid');
@@ -1246,7 +1313,22 @@
             </div>
             <div class="painting-specs">${p.medium} · ${p.size}</div>
             <p class="painting-description">${p.description}</p>
-            <a href="#contact" class="inquire-link" onclick="event.stopPropagation()">Inquire</a>
+            <a href="#contact" class="inquire-link" onclick="event.stopPropagation()">Inquire about original</a>
+            <details class="print-options" onclick="event.stopPropagation()">
+              <summary>Order a canvas print</summary>
+              <p>Stretched canvas with a 2.5 cm profile. We’ll confirm the layout and shipping cost on WhatsApp.</p>
+              <ul>
+                ${canvasPrintOptions.map(([size, price]) => `
+                  <li>
+                    <a href="${printOrderLink(p.title, size, price)}"
+                      aria-label="Order ${size} cm for ₪${printPrice.format(price)} plus shipping on WhatsApp">
+                      <span>${size} cm</span>
+                      <span>₪${printPrice.format(price)}</span>
+                    </a>
+                  </li>
+                `).join('')}
+              </ul>
+            </details>
           </div>
         </div>
       `).join('');
