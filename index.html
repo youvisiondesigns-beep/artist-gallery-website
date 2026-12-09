@@ -689,6 +689,28 @@
       color: #6b6a5c;
     }
 
+    .print-options label,
+    .print-options select {
+      display: block;
+      font-size: 13px;
+    }
+
+    .print-options select {
+      width: 100%;
+      margin: 4px 0 8px;
+      padding: 6px;
+      font-family: inherit;
+    }
+
+    .print-options a span:last-child {
+      text-align: right;
+    }
+
+    .print-options a small {
+      display: block;
+      color: #6b6a5c;
+    }
+
     .print-options ul {
       list-style: none;
       padding: 0;
@@ -1260,38 +1282,142 @@
       `).join('');
     }
 
-    const canvasPrintOptions = [
-      [
-        "20 × 30",
-        300
+    const printRegions = {
+      "IL": [
+        "Israel",
+        "ILS",
+        "Printed in Israel. Delivery quoted by postcode.",
+        [
+          [
+            "20 × 30 cm",
+            300
+          ],
+          [
+            "30 × 40 cm",
+            306
+          ],
+          [
+            "40 × 60 cm",
+            470
+          ],
+          [
+            "50 × 70 cm",
+            622
+          ],
+          [
+            "60 × 90 cm",
+            870
+          ],
+          [
+            "80 × 120 cm",
+            1384
+          ]
+        ]
       ],
-      [
-        "30 × 40",
-        306
+      "UK": [
+        "UK mainland",
+        "GBP",
+        "Locally fulfilled. Delivery estimates exclude the Highlands and islands.",
+        [
+          [
+            "20 × 30 cm",
+            24,
+            5.95
+          ],
+          [
+            "30 × 40 cm",
+            44,
+            5.95
+          ],
+          [
+            "40 × 60 cm",
+            72,
+            5.95
+          ],
+          [
+            "50 × 70 cm",
+            76,
+            5.95
+          ],
+          [
+            "60 × 90 cm",
+            110,
+            5.95
+          ],
+          [
+            "80 × 120 cm",
+            166.22,
+            0
+          ]
+        ]
       ],
-      [
-        "40 × 60",
-        470
+      "US": [
+        "United States",
+        "USD",
+        "Printed in the US. Delivery and any applicable tax are confirmed by ZIP code.",
+        [
+          [
+            "8 × 12 in",
+            32.46
+          ],
+          [
+            "12 × 16 in",
+            43.36
+          ],
+          [
+            "16 × 24 in",
+            58.14
+          ],
+          [
+            "20 × 30 in",
+            61.24
+          ],
+          [
+            "24 × 36 in",
+            84.42
+          ],
+          [
+            "32 × 48 in",
+            159.38
+          ]
+        ]
       ],
-      [
-        "50 × 70",
-        622
-      ],
-      [
-        "60 × 90",
-        870
-      ],
-      [
-        "80 × 120",
-        1384
+      "OTHER": [
+        "Other destination",
+        null,
+        "Ask for a quote for your size and destination.",
+        []
       ]
-    ];
-    const printPrice = new Intl.NumberFormat('en-IL', { maximumFractionDigits: 0 });
+    };
 
-    function printOrderLink(title, size, price) {
-      const message = `Hi Sarah, I'd like to order a stretched canvas print of "${title}" in ${size} cm (₪${printPrice.format(price)} plus shipping). Could you confirm the layout and quote shipping to my location?`;
-      return `https://wa.me/447888781532?text=${encodeURIComponent(message)}`;
-    }
+    function printOrderLink(message) {
+  return "https://wa.me/447888781532?text=" + encodeURIComponent(message);
+}
+
+    function printRegionMarkup(title, region) {
+  const [name, currency, note, sizes] = region;
+  const message = `Hi Sarah, I'd like to order a stretched canvas print of "${title}" for delivery to ${name}.`;
+  if (!currency) {
+    return `<p>${note}</p><a href="${printOrderLink(message + " Could you quote printing and delivery to my postcode and country?")}">Ask for a quote on WhatsApp</a>`;
+  }
+  const money = new Intl.NumberFormat("en", { style: "currency", currency });
+  return `<p>${note} We’ll confirm your layout and total before payment.</p>
+    <ul>${sizes.map(([size, price, delivery]) => {
+      const shipping = delivery === undefined
+        ? "Delivery quoted separately"
+        : `Estimated delivery ${money.format(delivery)} · ${money.format(price + delivery)} total`;
+      const order = `${message} Size: ${size}. Listed print price: ${money.format(price)}. Could you confirm the total including delivery to my postcode?`;
+      return `<li><a href="${printOrderLink(order)}"><span>${size}</span><span>${money.format(price)}<small>${shipping}</small></span></a></li>`;
+    }).join("")}</ul>`;
+}
+
+    function changePrintRegion(event) {
+  const selector = event.target;
+  const painting = paintingsData.find(p => String(p.id) === selector.dataset.printRegion);
+  if (!painting) return;
+  selector.closest(".print-options").querySelector(".print-prices").innerHTML =
+    printRegionMarkup(painting.title, printRegions[selector.value]);
+}
 
     // Render all paintings
     function renderPaintings() {
@@ -1316,18 +1442,11 @@
             <a href="#contact" class="inquire-link" onclick="event.stopPropagation()">Inquire about original</a>
             <details class="print-options" onclick="event.stopPropagation()">
               <summary>Order a canvas print</summary>
-              <p>Stretched canvas with a 2.5 cm profile. We’ll confirm the layout and shipping cost on WhatsApp.</p>
-              <ul>
-                ${canvasPrintOptions.map(([size, price]) => `
-                  <li>
-                    <a href="${printOrderLink(p.title, size, price)}"
-                      aria-label="Order ${size} cm for ₪${printPrice.format(price)} plus shipping on WhatsApp">
-                      <span>${size} cm</span>
-                      <span>₪${printPrice.format(price)}</span>
-                    </a>
-                  </li>
-                `).join('')}
-              </ul>
+              <label for="print-region-${p.id}">Delivery destination</label>
+              <select id="print-region-${p.id}" data-print-region="${p.id}" onchange="changePrintRegion(event)">
+                ${Object.entries(printRegions).map(([key, region]) => `<option value="${key}">${region[0]}</option>`).join("")}
+              </select>
+              <div class="print-prices" aria-live="polite">${printRegionMarkup(p.title, printRegions.IL)}</div>
             </details>
           </div>
         </div>
